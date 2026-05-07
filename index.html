@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>User APIs &amp; Dashboard — UNESCAP Repository Analytics</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,700;0,9..40,800;1,9..40,400&family=JetBrains+Mono:wght@400;700&display=swap');
+    :root {
+      --bg:#1a0d05;--panel:rgba(255,255,255,.055);--line:rgba(255,255,255,.14);
+      --text:#fff5ec;--muted:#d4b59a;--soft:#6b4d3a;
+      --accent:#ffb088;--gold:#fbbf24;--red:#C0392B;--forest:#c2410c;--blue:#5B9BD5;
+      --shadow:0 24px 60px rgba(0,0,0,.45);--radius:10px;
+      font-family:'DM Sans',ui-sans-serif,system-ui,sans-serif;
+    }
+    *{box-sizing:border-box;}
+    html,body{height:100%;margin:0;overflow:hidden;}
+    body{color:var(--text);background:radial-gradient(circle at 18% 8%,rgba(194,65,12,.25),transparent 36%),radial-gradient(circle at 82% 6%,rgba(255,176,136,.12),transparent 30%),radial-gradient(circle at 50% 90%,rgba(251,191,36,.08),transparent 40%),linear-gradient(160deg,#1a0d05 0%,#2a1408 50%,#14080a 100%);}
+    button{font:inherit;color:inherit;}
+    .deck{height:100vh;display:grid;grid-template-rows:1fr auto;}
+    .slides{position:relative;min-height:0;}
+    .slide{position:absolute;inset:0;padding:clamp(20px,3.5vw,50px);display:grid;grid-template-rows:auto 1fr;gap:18px;opacity:0;pointer-events:none;
+      transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1),filter .4s ease;
+      transform:translateX(48px) scale(.97);filter:blur(6px);
+    }
+    .slide.active{opacity:1;pointer-events:auto;transform:none;filter:blur(0);}
+    .slide.active .slide-head, .slide.active .content > *{animation: slideContentIn .8s cubic-bezier(.16,1,.3,1) both;}
+    .slide.active .content > *:nth-child(2){animation-delay: .1s;}
+    .slide.active .content > *:nth-child(3){animation-delay: .2s;}
+    .slide.active .content > *:nth-child(4){animation-delay: .3s;}
+    @keyframes slideContentIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
+    .slide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:14px;}
+    .kicker{margin:0 0 6px;color:var(--accent);font-size:13px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;}
+    h1,h2,h3{margin:0;letter-spacing:-.01em;}
+    h1{font-size:clamp(36px,6vw,76px);line-height:.95;max-width:960px;}
+    h2{font-size:clamp(26px,3.5vw,48px);line-height:1.05;}
+    h3{font-size:clamp(16px,1.8vw,22px);}
+    p{margin:0;color:var(--muted);font-size:clamp(15px,1.3vw,19px);line-height:1.5;}
+    .slide-no{color:var(--soft);font-weight:800;font-size:14px;white-space:nowrap;}
+    .content{min-height:0;display:grid;gap:16px;align-content:center;}
+    .two{grid-template-columns:1fr 1fr;align-items:stretch;}
+    .three{grid-template-columns:repeat(3,1fr);}
+    .four{grid-template-columns:repeat(4,1fr);}
+    .split-wide{grid-template-columns:1.1fr .9fr;}
+    .grid{display:grid;gap:14px;}
+    .panel{border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);border-radius:var(--radius);padding:clamp(14px,1.8vw,24px);min-width:0;overflow:auto;}
+    .panel h3{margin-bottom:8px;}
+    .panel p+p{margin-top:8px;}
+    .accent-green{border-color:rgba(194,65,12,.55);}
+    .accent-moss{border-color:rgba(255,176,136,.45);}
+    .accent-orange{border-color:rgba(251,191,36,.45);}
+    .accent-red{border-color:rgba(192,57,43,.45);}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;}
+    .pill{border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:999px;padding:8px 14px;color:var(--text);font-size:14px;font-weight:700;}
+    .big-number{display:block;color:var(--text);font-size:clamp(30px,4.5vw,58px);line-height:1;font-weight:850;margin-bottom:6px;}
+    .label{color:var(--muted);font-size:14px;line-height:1.35;}
+    .list{display:grid;gap:11px;margin:0;padding:0;list-style:none;}
+    .list li{display:flex;gap:10px;color:var(--muted);line-height:1.55;font-size:clamp(13px,1.15vw,16px);}
+    .list li::before{content:"";min-width:8px;width:8px;height:8px;border-radius:50%;margin-top:8px;flex-shrink:0;background:var(--accent);box-shadow:0 0 16px rgba(255,176,136,.5);}
+    .code-block{font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:var(--radius);padding:14px;color:#e8dcc8;font-size:clamp(11px,.92vw,14px);line-height:1.55;white-space:pre-wrap;overflow:auto;max-height:100%;tab-size:4;}
+    .pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+    .step{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:var(--radius);padding:14px;min-height:100px;}
+    .step strong{display:block;margin-bottom:6px;color:var(--text);}
+    .step span{color:var(--muted);font-size:13px;line-height:1.35;}
+    .table{width:100%;border-collapse:collapse;color:var(--muted);font-size:clamp(13px,1.1vw,16px);}
+    .table th,.table td{text-align:left;border-bottom:1px solid var(--line);padding:10px 8px;}
+    .table th{color:var(--text);}
+    .method-pill{
+      display:inline-block;padding:4px 10px;border-radius:6px;
+      font-family:'JetBrains Mono',monospace;font-weight:800;font-size:12px;
+      letter-spacing:.05em;
+    }
+    .m-get{background:rgba(57,255,20,.15);color:#39ff14;border:1px solid rgba(57,255,20,.4);text-shadow:0 0 8px rgba(57,255,20,.4);}
+    .m-post{background:rgba(255,140,102,.15);color:#fbbf24;border:1px solid rgba(251,191,36,.4);text-shadow:0 0 8px rgba(251,191,36,.4);}
+
+    /* MVC arrow diagram */
+    .role-flow{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch;}
+    .role-card{border:2px solid var(--accent);border-radius:12px;padding:20px;background:rgba(255,176,136,.05);}
+    .role-card h3{color:var(--accent);}
+    .role-vs{font-size:32px;color:var(--accent);text-align:center;font-weight:800;display:flex;align-items:center;justify-content:center;}
+
+    /* ════════════════════════════════════════════════════════════
+       DEMO SLIDES — CYBER CONSOLE THEME (coral)
+       ════════════════════════════════════════════════════════════ */
+    .demo-slide{
+      --neon-cyan:#ffb088;
+      --neon-magenta:#ff7849;
+      --neon-green:#39ff14;
+      --neon-amber:#fbbf24;
+      --neon-red:#ff2d55;
+    }
+    .demo-slide .kicker{color:var(--neon-cyan);text-shadow:0 0 12px rgba(255,176,136,.5);}
+    .demo-slide h2{
+      background: linear-gradient(90deg, #fff 0%, var(--neon-cyan) 50%, var(--neon-magenta) 75%, #fff 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: titleShimmer 6s ease-in-out infinite;
+    }
+    @keyframes titleShimmer{0%,100%{background-position: 0% 50%;}50%{background-position: 100% 50%;}}
+    .live-dot{
+      display:inline-block;width:8px;height:8px;border-radius:50%;
+      background:var(--neon-magenta);margin-right:8px;
+      box-shadow:0 0 10px var(--neon-magenta), 0 0 20px var(--neon-magenta);
+      animation: livePulse 1.4s ease-in-out infinite;vertical-align: middle;
+    }
+    @keyframes livePulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.85);}}
+
+    .cyber-stage{
+      position:relative;border-radius:12px;padding: clamp(14px,1.8vw,20px);
+      background:
+        radial-gradient(ellipse at top right, rgba(255,176,136,.08), transparent 50%),
+        radial-gradient(ellipse at bottom left, rgba(255,120,73,.06), transparent 50%),
+        linear-gradient(180deg, #1a0d05 0%, #0d0604 100%);
+      border:1px solid rgba(255,176,136,.18);
+      box-shadow:inset 0 1px 0 rgba(255,176,136,.1),0 0 60px rgba(255,176,136,.08),0 24px 60px rgba(0,0,0,.5);
+      overflow:hidden;
+    }
+    .cyber-grid{
+      position:absolute;inset:0;pointer-events:none;
+      background-image:linear-gradient(rgba(255,176,136,.04) 1px, transparent 1px),linear-gradient(90deg, rgba(255,176,136,.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    }
+
+    /* AUTH SIMULATOR */
+    .auth-stage-grid{
+      display:grid;grid-template-columns:0.9fr 1.1fr;gap:14px;
+      position:relative;z-index:1;min-height:0;
+    }
+    .auth-controls{display:flex;flex-direction:column;gap:10px;}
+    .auth-step-tabs{display:flex;gap:6px;}
+    .auth-step-btn{
+      flex:1;padding:8px 6px;border-radius:6px;
+      border:1px solid rgba(255,176,136,.2);background:rgba(0,0,0,.4);
+      color:var(--muted);font-family:'JetBrains Mono',monospace;
+      font-size:11px;font-weight:700;cursor:pointer;transition:all .25s;
+      letter-spacing:.05em;
+    }
+    .auth-step-btn:hover{background:rgba(255,176,136,.08);color:var(--accent);}
+    .auth-step-btn.active{
+      background:rgba(255,176,136,.12);color:var(--neon-cyan);
+      border-color:rgba(255,176,136,.4);
+      box-shadow:0 0 12px rgba(255,176,136,.2);
+      text-shadow:0 0 6px rgba(255,176,136,.4);
+    }
+    .auth-step-btn.done{border-color:rgba(57,255,20,.4);color:var(--neon-green);}
+    .auth-step-btn.done::before{content:"✓ ";color:var(--neon-green);}
+    .auth-form{
+      display:grid;gap:8px;padding:14px;
+      background:rgba(0,0,0,.4);border:1px solid rgba(255,176,136,.2);border-radius:8px;
+    }
+    .auth-form label{
+      font-family:'JetBrains Mono',monospace;font-size:10px;
+      color:var(--neon-cyan);letter-spacing:.05em;text-transform:uppercase;
+    }
+    .auth-input{
+      padding:10px 12px;border:1px solid rgba(255,176,136,.25);border-radius:6px;
+      background:rgba(0,0,0,.5);color:#fff5ec;font-family:'JetBrains Mono',monospace;
+      font-size:12px;outline:none;transition:border-color .25s;
+    }
+    .auth-input:focus{border-color:var(--neon-cyan);}
+    .auth-input:disabled{opacity:0.6;cursor:not-allowed;}
+    .auth-select{
+      padding:8px 10px;border:1px solid rgba(255,176,136,.25);border-radius:6px;
+      background:rgba(0,0,0,.5);color:#fff5ec;font-family:'JetBrains Mono',monospace;
+      font-size:12px;outline:none;
+    }
+    .auth-select option{background:#1a0d05;color:#fff5ec;}
+    .auth-submit{
+      padding:10px;border:1px solid var(--neon-cyan);
+      background:linear-gradient(135deg,rgba(255,176,136,.18),rgba(255,176,136,.05));
+      color:var(--neon-cyan);border-radius:6px;cursor:pointer;
+      font-family:'JetBrains Mono',monospace;font-weight:800;font-size:12px;
+      letter-spacing:.08em;transition:all .25s;text-shadow:0 0 6px rgba(255,176,136,.4);
+    }
+    .auth-submit:hover{background:linear-gradient(135deg,rgba(255,176,136,.32),rgba(255,176,136,.1));box-shadow:0 0 24px rgba(255,176,136,.4);}
+    .auth-submit:disabled{opacity:0.4;cursor:not-allowed;}
+    .auth-output{
+      padding:14px;background:rgba(0,0,0,.5);border:1px solid rgba(255,176,136,.2);
+      border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:11px;
+      color:#fff5ec;max-height:380px;overflow:auto;white-space:pre-wrap;
+      box-shadow:inset 0 0 16px rgba(255,176,136,.04);
+    }
+    .auth-output-header{
+      display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;
+      color:var(--neon-cyan);font-family:'JetBrains Mono',monospace;
+    }
+    .status-200{color:var(--neon-green);text-shadow:0 0 8px rgba(57,255,20,.4);font-weight:800;}
+    .status-201{color:var(--neon-green);text-shadow:0 0 8px rgba(57,255,20,.4);font-weight:800;}
+    .status-401{color:var(--neon-red);text-shadow:0 0 8px rgba(255,45,85,.4);font-weight:800;}
+    .status-400{color:var(--neon-red);text-shadow:0 0 8px rgba(255,45,85,.4);font-weight:800;}
+    .json-key{color:var(--neon-cyan);}
+    .json-string{color:var(--neon-amber);}
+    .json-number{color:var(--neon-green);}
+    .json-bool{color:var(--neon-magenta);}
+
+    .jwt-display{
+      font-family:'JetBrains Mono',monospace;font-size:10px;
+      word-break:break-all;line-height:1.6;
+    }
+    .jwt-header{color:var(--neon-magenta);}
+    .jwt-payload{color:var(--neon-cyan);}
+    .jwt-signature{color:var(--neon-amber);}
+
+    /* DASHBOARD API TESTER */
+    .dash-stage-grid{
+      display:grid;grid-template-columns:1fr 1.4fr;gap:14px;
+      position:relative;z-index:1;
+    }
+    .dash-endpoint{
+      display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+      padding:11px 14px;border:1px solid rgba(255,176,136,.2);border-radius:8px;
+      background:rgba(0,0,0,.4);cursor:pointer;transition:all .25s;margin-bottom:6px;
+    }
+    .dash-endpoint:hover{border-color:var(--neon-cyan);background:rgba(255,176,136,.05);box-shadow:0 0 14px rgba(255,176,136,.15);}
+    .dash-endpoint.active{border-color:var(--neon-cyan);background:rgba(255,176,136,.1);box-shadow:0 0 22px rgba(255,176,136,.25);}
+    .dash-endpoint .api-url{
+      font-family:'JetBrains Mono',monospace;color:var(--neon-cyan);font-size:13px;word-break:break-all;
+    }
+    .dash-execute{
+      width:100%;border:1px solid var(--neon-cyan);
+      background:linear-gradient(135deg,rgba(255,176,136,.18),rgba(255,176,136,.05));
+      color:var(--neon-cyan);padding:11px;border-radius:6px;cursor:pointer;
+      font-family:'JetBrains Mono',monospace;font-weight:800;font-size:13px;
+      letter-spacing:.08em;transition:all .25s;text-shadow:0 0 6px rgba(255,176,136,.4);
+      margin-top:8px;
+    }
+    .dash-execute:hover{background:linear-gradient(135deg,rgba(255,176,136,.32),rgba(255,176,136,.1));box-shadow:0 0 24px rgba(255,176,136,.4);transform:translateY(-1px);}
+    .dash-mode{
+      display:flex;gap:8px;margin-top:8px;
+      font-family:'JetBrains Mono',monospace;font-size:11px;
+    }
+    .dash-mode label{
+      flex:1;padding:8px 10px;border:1px solid rgba(255,176,136,.2);border-radius:6px;
+      cursor:pointer;text-align:center;color:var(--muted);transition:all .2s;
+    }
+    .dash-mode input{display:none;}
+    .dash-mode input:checked + label{background:rgba(255,176,136,.12);color:var(--neon-cyan);border-color:rgba(255,176,136,.4);}
+    .dash-response-header{
+      display:flex;align-items:center;gap:10px;margin-bottom:8px;
+      font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--neon-cyan);
+      font-weight:700;letter-spacing:.05em;
+    }
+    .dash-response{
+      border:1px solid rgba(255,176,136,.2);border-radius:8px;background:rgba(0,0,0,.5);padding:14px;
+      font-family:'JetBrains Mono',monospace;font-size:13px;color:#fff5ec;
+      line-height:1.6;max-height:340px;overflow:auto;white-space:pre-wrap;
+      box-shadow:inset 0 0 18px rgba(255,176,136,.04);
+    }
+
+    /* Controls */
+    .controls{height:66px;border-top:1px solid var(--line);background:rgba(0,0,0,.25);display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:0 clamp(14px,2.5vw,34px);}
+    .nav-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer;transition:all .2s;display:grid;place-items:center;}
+    .nav-btn:hover{border-color:rgba(255,176,136,.5);}
+    .progress{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;}
+    .progress span{display:block;height:100%;width:0%;background:linear-gradient(90deg,#c2410c,#ffb088,#fbbf24);transition:width .3s;}
+    .counter{color:var(--muted);font-weight:800;min-width:62px;text-align:right;font-size:14px;}
+    .dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap;}
+    .dot-nav{width:7px;height:7px;border:0;padding:0;border-radius:50%;background:rgba(255,255,255,.22);cursor:pointer;transition:all .2s;}
+    .dot-nav.active{background:var(--accent);transform:scale(1.3);}
+
+    @media(max-width:900px){
+      body{overflow:auto;}html,body,.deck{min-height:100%;height:auto;}
+      .slides{min-height:calc(100vh - 66px);}.slide{position:relative;display:none;min-height:calc(100vh - 66px);transform:none;filter:none;}
+      .slide.active{display:grid;}
+      .two,.three,.four,.split-wide,.pipeline,.role-flow,.auth-stage-grid,.dash-stage-grid{grid-template-columns:1fr;}
+      .controls{position:sticky;bottom:0;}
+      .role-vs{transform:rotate(90deg);}
+    }
+  </style>
+</head>
+<body>
+<div class="deck">
+<main class="slides" id="slides">
+
+  <!-- SLIDE 1 -->
+  <section class="slide active">
+    <header class="slide-head">
+      <div>
+        <p class="kicker">Web Application — Phase 5</p>
+        <h1>User Authentication APIs &amp; Dashboard Endpoints</h1>
+        <div class="hero-meta">
+          <span class="pill">Naomie Dalhia Johanne Bambara</span>
+        </div>
+      </div>
+      <div class="slide-no">01 / 32</div>
+    </header>
+    <div class="content split-wide">
+      <div class="panel accent-green">
+        <h3>Project Goal</h3>
+        <p>Add a complete <strong>authentication layer</strong> to the existing UNESCAP analytics web application: signup, login, logout, JWT tokens, role-based access (admin vs regular user), and a <strong>token blacklist</strong> for secure logout. Then expose three <strong>dashboard API endpoints</strong> that return total publications, total views, total downloads, and current-month statistics.</p>
+      </div>
+      <div class="grid three">
+        <div class="panel"><span class="big-number">2</span><span class="label">user roles (admin / user)</span></div>
+        <div class="panel"><span class="big-number">3</span><span class="label">auth endpoints (signup/login/logout)</span></div>
+        <div class="panel"><span class="big-number">3</span><span class="label">dashboard API endpoints</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Overview</p><h2>Presentation Outline</h2></div>
+      <div class="slide-no">02 / 32</div>
+    </header>
+    <div class="content three">
+      <div class="panel accent-green">
+        <h3>Foundation</h3>
+        <div style="display:grid;gap:14px;margin-top:12px;">
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>1.</strong> Two User Roles</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>2.</strong> Auth Flow Overview</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>3.</strong> JWT Tokens Explained</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>4.</strong> Password Hashing</p>
+        </div>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Implementation</h3>
+        <div style="display:grid;gap:14px;margin-top:12px;">
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>5.</strong> Signup / Login Endpoints</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>6.</strong> Logout &amp; Token Blacklist</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>7.</strong> Dashboard API Endpoints</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>8.</strong> Live Demos (Auth + Dashboard)</p>
+        </div>
+      </div>
+      <div class="panel accent-orange">
+        <h3>Results</h3>
+        <div style="display:grid;gap:14px;margin-top:12px;">
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>9.</strong> Sample Responses &amp; Postman Tests</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>10.</strong> How to Run</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>11.</strong> Future Work &amp; Conclusion</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 — Two user types -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">User Roles</p><h2>Admin vs Regular User</h2></div>
+      <div class="slide-no">03 / 32</div>
+    </header>
+    <div class="content">
+      <div class="role-flow">
+        <div class="role-card">
+          <h3>👑 Admin</h3>
+          <ul class="list">
+            <li>Created automatically when <code>username == "admin"</code> at signup</li>
+            <li>Can <strong>update data</strong> in the system (future write endpoints)</li>
+            <li>Can access admin-only routes protected by <code>@admin_required</code></li>
+            <li>Sees the same dashboard as regular users, plus management endpoints</li>
+          </ul>
+        </div>
+        <div class="role-vs">⟷</div>
+        <div class="role-card">
+          <h3>👤 Regular User</h3>
+          <ul class="list">
+            <li>Default role for any other signup</li>
+            <li>Can <strong>read</strong> publication data and stats</li>
+            <li>Cannot modify the database</li>
+            <li>Sees the dashboard with totals and current-month stats</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel accent-green" style="margin-top:14px;">
+        <p>The role is stored in the user document and embedded in the JWT payload. Role-based middleware (<code>middleware/role_guard.py</code>) checks the role on every protected endpoint — admins-only routes return <strong>403 Forbidden</strong> for regular users.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4 — Auth flow overview -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Auth Flow</p><h2>The Full Sign-Up to Sign-Out Journey</h2></div>
+      <div class="slide-no">04 / 32</div>
+    </header>
+    <div class="content">
+      <div class="pipeline" style="grid-template-columns:repeat(4,1fr);">
+        <div class="step"><strong>1. Sign Up</strong><span>POST /auth/signup with username, email, password. Server hashes password with bcrypt and stores user.</span></div>
+        <div class="step"><strong>2. Sign In</strong><span>POST /auth/login. Server verifies password and returns a signed JWT token (1 hour expiry).</span></div>
+        <div class="step"><strong>3. Use Token</strong><span>Send <code>Authorization: Bearer &lt;token&gt;</code> on every protected request. Token decoded server-side.</span></div>
+        <div class="step"><strong>4. Sign Out</strong><span>POST /auth/logout adds token to <code>token_blacklist</code> collection — invalidates it before expiry.</span></div>
+      </div>
+      <div class="panel accent-green" style="margin-top:14px;">
+        <h3>Stateless authentication</h3>
+        <p>The server never stores active sessions in memory or in cookies — the JWT itself <em>is</em> the session. Every request is independently verifiable using only the secret key. Logout adds the token to a blacklist collection so it can no longer be used, even if it hasn't yet expired.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5 — JWT explained -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">JWT Primer</p><h2>What is a JSON Web Token?</h2></div>
+      <div class="slide-no">05 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Three parts, dot-separated</h3>
+        <div class="code-block jwt-display" style="font-size:11px;">
+<span class="jwt-header">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span>.<span class="jwt-payload">eyJ1c2VybmFtZSI6Im5hb21pZSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzMxMjM0NTY3LCJleHAiOjE3MzEyMzgxNjd9</span>.<span class="jwt-signature">x9F8d5KqRtVzJpW3eYbN2cOmAhCfGdLkSnVxBzQwT4U</span></div>
+        <ul class="list" style="margin-top:14px;">
+          <li><strong style="color:#ff7849;">Header</strong> — algorithm + type (e.g. HS256)</li>
+          <li><strong style="color:#ffb088;">Payload</strong> — username, role, iat, exp</li>
+          <li><strong style="color:#fbbf24;">Signature</strong> — HMAC of header + payload, signed with the secret key</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Why JWTs?</h3>
+        <ul class="list">
+          <li><strong>Self-contained</strong> — the token carries the user identity, no DB lookup needed to validate</li>
+          <li><strong>Tamper-proof</strong> — modifying any part invalidates the signature</li>
+          <li><strong>Time-limited</strong> — each token expires (we use 1 hour)</li>
+          <li><strong>Scalable</strong> — works across multiple servers without shared session state</li>
+          <li><strong>Standard</strong> — RFC 7519, supported by every language and framework</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6 — Password hashing -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Security</p><h2>Password Hashing with bcrypt</h2></div>
+      <div class="slide-no">06 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Why we never store plaintext</h3>
+        <ul class="list">
+          <li>If the database is compromised, raw passwords would expose every user's other accounts (password reuse)</li>
+          <li>bcrypt produces a one-way hash — there is no algorithm to reverse it</li>
+          <li>Each hash includes a per-user random <strong>salt</strong> — identical passwords produce different hashes</li>
+          <li>Verification: bcrypt re-hashes the input with the stored salt and compares</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Storage example</h3>
+        <div class="code-block" style="font-size:11px;">// users collection document
+{
+  "username": "naomie",
+  "email": "naomie@stcloudstate.edu",
+  "password": "$2b$12$KIXqL.5J3qN7Yd8oG4Zhn.
+                   xHQrV9wA8sZBnT0EvL3fN6eJpRkMyOC",
+  "full_name": "Naomie Bambara",
+  "role": "user"
+}</div>
+        <p style="margin-top:10px;color:var(--soft);font-size:13px;">The <code>$2b$12$...</code> prefix encodes the algorithm version and the cost factor (12 rounds). bcrypt is intentionally slow to resist brute-force attacks.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7 — Signup endpoint -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Endpoint 1</p><h2>POST /auth/signup</h2></div>
+      <div class="slide-no">07 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>What it does</h3>
+        <ul class="list">
+          <li>Receives <code>{username, email, password, full_name}</code> as JSON</li>
+          <li>Checks that the username doesn't already exist (returns 400 if it does)</li>
+          <li>Hashes the password with bcrypt + per-user salt</li>
+          <li>Auto-assigns role: <strong>"admin"</strong> if username is exactly "admin", otherwise <strong>"user"</strong></li>
+          <li>Inserts the document into the <code>users</code> collection</li>
+          <li>Returns 201 Created with success message</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Sample request</h3>
+        <div class="code-block" style="font-size:12px;">POST /auth/signup
+Content-Type: application/json
+
+{
+  "username": "naomie",
+  "email": "naomie@stcloudstate.edu",
+  "password": "demo1234",
+  "full_name": "Naomie Bambara"
+}
+
+→ 201 Created
+{
+  "message": "User created successfully"
+}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8 — Login endpoint -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Endpoint 2</p><h2>POST /auth/login</h2></div>
+      <div class="slide-no">08 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-moss">
+        <h3>What it does</h3>
+        <ul class="list">
+          <li>Receives <code>{username, password}</code> as JSON</li>
+          <li>Looks up the user in MongoDB</li>
+          <li>Compares password using <code>bcrypt.checkpw</code> — constant-time comparison</li>
+          <li>If valid, builds a JWT payload with <code>{username, role, iat, exp}</code></li>
+          <li>Signs the token with HS256 using <code>SECRET_KEY</code> from .env</li>
+          <li>Returns the token + user role in the response</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Sample request</h3>
+        <div class="code-block" style="font-size:11px;">POST /auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin"
+}
+
+→ 200 OK
+{
+  "message": "Login successful",
+  "role": "admin",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI...
+            ...XzGdLkSnVxBzQwT4U"
+}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9 — Logout endpoint -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Endpoint 3</p><h2>POST /auth/logout</h2></div>
+      <div class="slide-no">09 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-orange">
+        <h3>The challenge with JWT logout</h3>
+        <ul class="list">
+          <li>JWTs are <strong>self-contained</strong> and <strong>stateless</strong> — the server doesn't track them</li>
+          <li>Until they expire, anyone with the token can use it</li>
+          <li>You can't simply "delete" a token — it lives on the client side</li>
+        </ul>
+        <h3 style="margin-top:14px;">The blacklist solution</h3>
+        <ul class="list">
+          <li>Add the token string to a <code>token_blacklist</code> MongoDB collection</li>
+          <li>On every protected request, check if the token is blacklisted before honoring it</li>
+          <li>The blacklist row is removed (or auto-expires) when the token would have expired anyway</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Sample request</h3>
+        <div class="code-block" style="font-size:11px;">POST /auth/logout
+Authorization: Bearer eyJhbGciOiJIUzI1...
+
+(no body needed)
+
+→ 200 OK
+{
+  "message": "Successfully logged out"
+}
+
+# After logout, the token now appears
+# in the token_blacklist collection:
+
+{
+  "token": "eyJhbGciOiJIUzI1...",
+  "user": "naomie",
+  "time": "2026-05-04T18:23:11Z"
+}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10 — Token blacklist -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Storage</p><h2>token_blacklist Collection</h2></div>
+      <div class="slide-no">10 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Schema</h3>
+        <ul class="list">
+          <li><strong>token</strong> — the full JWT string (the key)</li>
+          <li><strong>user</strong> — the username (extracted from the decoded payload)</li>
+          <li><strong>time</strong> — UTC timestamp of when the token was blacklisted</li>
+        </ul>
+        <h3 style="margin-top:14px;">Why store the user and time?</h3>
+        <ul class="list">
+          <li>Audit trail — see which users have logged out recently</li>
+          <li>Helps with debugging and security investigations</li>
+          <li>Time field can drive automatic cleanup of expired entries</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Production considerations</h3>
+        <ul class="list">
+          <li><strong>TTL index</strong> on the time field — MongoDB will auto-delete blacklist entries after the JWT's max lifetime (1 hour)</li>
+          <li><strong>Index on token</strong> — fast lookup on every protected request</li>
+          <li>Alternative: <strong>Redis</strong> with key expiration would be even faster for high-traffic systems</li>
+          <li>For a small UN-internal system, MongoDB is more than enough</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11 — Role-based access -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Authorization</p><h2>Role-Based Access Control</h2></div>
+      <div class="slide-no">11 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>The @admin_required decorator</h3>
+        <ul class="list">
+          <li>Lives in <code>middleware/role_guard.py</code></li>
+          <li>Reads the <code>Authorization</code> header from the request</li>
+          <li>Decodes the JWT using the same secret key</li>
+          <li>Checks <code>data["role"] == "admin"</code></li>
+          <li>If not admin → returns <strong>403 Forbidden</strong></li>
+          <li>If no token → returns <strong>401 Unauthorized</strong></li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Usage pattern</h3>
+        <p>Any route can be marked admin-only with a single line:</p>
+        <div class="code-block" style="font-size:13px;">@app.route("/admin/users")
+@admin_required
+def list_users():
+    return jsonify(...)</div>
+        <p style="margin-top:10px;">Future endpoints — like editing publication metadata, deleting users, or resetting bot mappings — will use this decorator.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12 — Dashboard APIs intro -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Dashboard</p><h2>Three New API Endpoints</h2></div>
+      <div class="slide-no">12 / 32</div>
+    </header>
+    <div class="content">
+      <div class="panel" style="overflow:auto;">
+        <table class="table">
+          <thead><tr><th>Method</th><th>Path</th><th>Returns</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method-pill m-get">GET</span></td><td><code>/stats/&lt;publication_id&gt;</code></td><td>Monthly + total stats for a single publication</td></tr>
+            <tr><td><span class="method-pill m-get">GET</span></td><td><code>/stats/dashboard/totals</code></td><td>Total publications, total views, total downloads</td></tr>
+            <tr><td><span class="method-pill m-get">GET</span></td><td><code>/stats/dashboard/current_month</code></td><td>Aggregated views &amp; downloads for the current calendar month</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel accent-green" style="margin-top:12px;">
+        <p>These endpoints power a future front-end dashboard. They reuse the existing <code>publication_stats</code> and <code>monthly_stats</code> collections (already populated by Progress 4's pipeline) — so they're <strong>fast lookups, no recomputation</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13 — Totals endpoint -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Endpoint</p><h2>GET /stats/dashboard/totals</h2></div>
+      <div class="slide-no">13 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>What it does</h3>
+        <ul class="list">
+          <li>Counts the number of documents in <code>publication_stats</code> → <strong>total_publications</strong></li>
+          <li>Runs an aggregation: <code>{"$group": {..., "views": {"$sum": "$views"}}}</code> → <strong>total_views</strong></li>
+          <li>Same pattern for <strong>total_downloads</strong></li>
+          <li>Returns all three in a single JSON object</li>
+          <li>Safe defaults: returns 0 if the collection is empty</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Sample response</h3>
+        <div class="code-block" style="font-size:13px;">GET /stats/dashboard/totals
+
+→ 200 OK
+{
+  "total_publications": 465,
+  "total_views": 2147,
+  "total_downloads": 1853
+}</div>
+        <p style="margin-top:10px;">The numbers reflect the May 2025 sample dataset after bot filtering. In production this scales linearly — a single MongoDB <code>$group</code> over even millions of documents takes well under a second.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 14 — Current month endpoint -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Endpoint</p><h2>GET /stats/dashboard/current_month</h2></div>
+      <div class="slide-no">14 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-moss">
+        <h3>What it does</h3>
+        <ul class="list">
+          <li>Reads the <strong>current UTC date</strong> on the server (<code>datetime.utcnow()</code>)</li>
+          <li>Extracts <code>year</code> and <code>month</code></li>
+          <li>Filters <code>monthly_stats</code> collection by those exact values</li>
+          <li>Aggregates <code>views</code> and <code>downloads</code> with <code>$sum</code></li>
+          <li>Returns the totals — or 0/0 if no data exists for the current month</li>
+          <li>The "current month" automatically rolls over each month — May → June → July without code changes</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Sample response</h3>
+        <div class="code-block" style="font-size:13px;">GET /stats/dashboard/current_month
+
+→ 200 OK
+{
+  "views": 0,
+  "downloads": 0
+}
+
+# Note: the dataset is from May 2025.
+# When tested in February 2026 or later,
+# the response will be 0/0 unless we
+# insert test data for the current month.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 15 — MongoDB collections -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Database</p><h2>9 MongoDB Collections</h2></div>
+      <div class="slide-no">15 / 32</div>
+    </header>
+    <div class="content">
+      <div class="pipeline" style="grid-template-columns:repeat(3,1fr);">
+        <div class="step"><strong>users</strong><span>username, email, password (hashed), role, full_name</span></div>
+        <div class="step"><strong>token_blacklist</strong><span>token, user, time. NEW in this phase.</span></div>
+        <div class="step"><strong>bot_mapping</strong><span>ip → is_bot. From Progress 4.</span></div>
+      </div>
+      <div class="pipeline" style="grid-template-columns:repeat(3,1fr);margin-top:8px;">
+        <div class="step"><strong>filtered_ips</strong><span>Clean event records (non-bot raw events).</span></div>
+        <div class="step"><strong>publication</strong><span>id, title, handle, dateIssued, type</span></div>
+        <div class="step"><strong>programs</strong><span>publication_id, programOfWork, areasOfWork</span></div>
+      </div>
+      <div class="pipeline" style="grid-template-columns:repeat(3,1fr);margin-top:8px;">
+        <div class="step"><strong>publisher</strong><span>publication_id, publisher, publisherPlace, rights</span></div>
+        <div class="step"><strong>publication_stats</strong><span>publication_id, views, downloads (totals)</span></div>
+        <div class="step"><strong>monthly_stats</strong><span>publication_id, year, month, views, downloads</span></div>
+      </div>
+      <div class="panel accent-green" style="margin-top:14px;">
+        <p>Two new collections were added in this phase: <strong>users</strong> (for authentication) and <strong>token_blacklist</strong> (for secure logout). The others remain unchanged from Progress 4.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- SLIDE 16: AUTH FLOW SIMULATOR -->
+  <section class="slide demo-slide">
+    <header class="slide-head">
+      <div>
+        <p class="kicker"><span class="live-dot"></span>Live Demo · Auth Flow Simulator</p>
+        <h2>Sign Up → Sign In → Sign Out</h2>
+      </div>
+      <div class="slide-no">16 / 32</div>
+    </header>
+    <div class="content">
+      <div class="cyber-stage">
+        <div class="cyber-grid"></div>
+
+        <div class="auth-stage-grid">
+          <div class="auth-controls">
+            <div class="auth-step-tabs">
+              <button class="auth-step-btn active" data-step="signup">1 · SIGNUP</button>
+              <button class="auth-step-btn" data-step="login">2 · LOGIN</button>
+              <button class="auth-step-btn" data-step="logout">3 · LOGOUT</button>
+            </div>
+
+            <div class="auth-form" id="authForm">
+              <!-- populated by JS based on current step -->
+            </div>
+          </div>
+
+          <div>
+            <div class="auth-output-header">
+              <span id="authStatusBadge" class="status-200">● READY</span>
+              <span style="color:var(--soft);">Response · application/json</span>
+            </div>
+            <div class="auth-output" id="authOutput">// pick a user from the dropdown and submit to begin</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 17: DASHBOARD API TESTER -->
+  <section class="slide demo-slide">
+    <header class="slide-head">
+      <div>
+        <p class="kicker"><span class="live-dot"></span>Live Demo · Dashboard API Tester</p>
+        <h2>Try the Dashboard Endpoints</h2>
+      </div>
+      <div class="slide-no">17 / 32</div>
+    </header>
+    <div class="content">
+      <div class="cyber-stage" style="min-height:480px;">
+        <div class="cyber-grid"></div>
+
+        <div class="dash-stage-grid">
+          <div>
+            <p style="color:var(--neon-cyan);font-family:'JetBrains Mono',monospace;font-size:11px;margin-bottom:6px;letter-spacing:.05em;">// SELECT AN ENDPOINT</p>
+
+            <div class="dash-endpoint active" data-endpoint="totals">
+              <span class="method-pill m-get">GET</span>
+              <span class="api-url">/stats/dashboard/totals</span>
+            </div>
+            <div class="dash-endpoint" data-endpoint="current_month">
+              <span class="method-pill m-get">GET</span>
+              <span class="api-url">/stats/dashboard/current_month</span>
+            </div>
+            <div class="dash-endpoint" data-endpoint="pub_stats">
+              <span class="method-pill m-get">GET</span>
+              <span class="api-url">/stats/&lt;publication_id&gt;</span>
+            </div>
+
+            <div class="dash-mode" id="dashMode" style="display:none;">
+              <input type="radio" id="modeNoData" name="dataMode" checked>
+              <label for="modeNoData">No data for current month</label>
+              <input type="radio" id="modeWithData" name="dataMode">
+              <label for="modeWithData">Has current month data</label>
+            </div>
+
+            <button class="dash-execute" id="dashExecute">▸ EXECUTE REQUEST</button>
+          </div>
+
+          <div>
+            <div class="dash-response-header">
+              <span id="dashStatusBadge" class="status-200">● 200 OK</span>
+              <span style="color:var(--soft);">Response · application/json</span>
+            </div>
+            <div class="dash-response" id="dashResponse">// click EXECUTE to run a request</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 18: ERROR HANDLING -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Robustness</p><h2>Error Responses</h2></div>
+      <div class="slide-no">18 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-orange">
+        <h3>Auth errors</h3>
+        <div class="code-block" style="font-size:11px;">// Username already taken
+POST /auth/signup
+→ 400 Bad Request
+{"error": "Username already exists"}
+
+// Wrong username
+POST /auth/login
+→ 401 Unauthorized
+{"error": "Invalid username"}
+
+// Wrong password
+POST /auth/login
+→ 401 Unauthorized
+{"error": "Invalid password"}
+
+// Missing token on logout
+POST /auth/logout
+→ 401 Unauthorized
+{"error": "Token missing"}</div>
+      </div>
+      <div class="panel">
+        <h3>Token errors</h3>
+        <div class="code-block" style="font-size:11px;">// Expired token (after 1 hour)
+POST /auth/logout
+→ 401 Unauthorized
+{"error": "Signature has expired"}
+
+// Tampered or invalid token
+POST /auth/logout
+→ 401 Unauthorized
+{"error": "Invalid token"}
+
+// Regular user accessing admin route
+GET /admin/users
+Authorization: Bearer &lt;user-token&gt;
+→ 403 Forbidden
+{"error": "Admins only"}</div>
+        <p style="margin-top:10px;color:var(--soft);font-size:13px;">All errors return a clear, machine-readable JSON body so the front end can show appropriate messages to users.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 19: POSTMAN WORKFLOW -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Manual Testing</p><h2>Postman Workflow</h2></div>
+      <div class="slide-no">19 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Step 1 — Login</h3>
+        <ul class="list">
+          <li>Method: <strong>POST</strong></li>
+          <li>URL: <code>http://127.0.0.1:5000/auth/login</code></li>
+          <li>Body (raw JSON):</li>
+          <li><code>{"username": "admin", "password": "admin"}</code></li>
+          <li>Click <strong>Send</strong> → copy the <code>token</code> value (without the quotes)</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Step 2 — Logout</h3>
+        <ul class="list">
+          <li>Method: <strong>POST</strong></li>
+          <li>URL: <code>http://127.0.0.1:5000/auth/logout</code></li>
+          <li>Headers tab → add a row:
+            <ul class="list" style="margin-top:6px;">
+              <li>Key: <code>Authorization</code></li>
+              <li>Value: <code>Bearer &lt;paste-token-here&gt;</code></li>
+            </ul>
+          </li>
+          <li>No body needed</li>
+          <li>Click <strong>Send</strong> → expect <code>{"message": "Successfully logged out"}</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 20: CURRENT MONTH EDGE CASE -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Edge case</p><h2>Why current_month might return 0/0</h2></div>
+      <div class="slide-no">20 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-orange">
+        <h3>The situation</h3>
+        <ul class="list">
+          <li>The sample dataset (<code>data_may_01_limit_1000.json</code>) contains events from <strong>May 2025</strong> only</li>
+          <li>If you test the endpoint in February 2026 (or any other month), <code>monthly_stats</code> has no rows for that month</li>
+          <li>Result: <code>{"views": 0, "downloads": 0}</code> — which is correct, just not interesting</li>
+        </ul>
+      </div>
+      <div class="panel accent-green">
+        <h3>How to verify the endpoint works</h3>
+        <p>Insert a test row matching the current month directly via the MongoDB shell:</p>
+        <div class="code-block" style="font-size:12px;">db.monthly_stats.insertOne({
+  publication_id: "test-publication",
+  month: 2,    // February
+  year:  2026,
+  views: 5,
+  downloads: 3
+});</div>
+        <p style="margin-top:10px;">Now <code>GET /stats/dashboard/current_month</code> returns <code>{"views": 5, "downloads": 3}</code> — confirming the endpoint logic is working.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 21: SAMPLE DATA -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Sample data</p><h2>Sample Publication Stats</h2></div>
+      <div class="slide-no">21 / 32</div>
+    </header>
+    <div class="content">
+      <div class="panel" style="overflow:auto;">
+        <table class="table">
+          <thead><tr><th>Publication ID</th><th>Title</th><th style="text-align:right;">Views</th><th style="text-align:right;">Downloads</th></tr></thead>
+          <tbody id="sampleStatsTable"></tbody>
+        </table>
+      </div>
+      <div class="panel accent-green" style="margin-top:14px;">
+        <p>The dashboard <code>totals</code> endpoint sums these rows across all 465 publications. The same numbers feed any future per-publication views in the front-end UI.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 22: PROJECT STRUCTURE -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Codebase</p><h2>Updated Project Structure</h2></div>
+      <div class="slide-no">22 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <div class="code-block" style="font-size:13px;">Web Application/
+├── main.py
+├── bot_mapping.py
+├── Filtering.py
+├── publication_ingest.py
+├── .env
+├── requirements.txt
+├── data/
+│   └── data_may_01_limit_1000.json
+├── controllers/
+│   ├── auth_controller.py     ← NEW
+│   ├── publication_controller.py
+│   ├── publication_view_controller.py
+│   └── stats_controller.py    ← UPDATED
+├── models/
+│   ├── user_model.py          ← NEW
+│   ├── event_model.py
+│   ├── publication_model.py
+│   ├── publication_stats_model.py
+│   └── monthly_stats_model.py
+├── middleware/
+│   └── role_guard.py          ← NEW
+├── routes/
+│   ├── auth_routes.py         ← NEW
+│   ├── stats_routes.py        ← UPDATED
+│   ├── publication_routes.py
+│   └── health_routes.py
+└── templates/
+    └── index.html</div>
+      </div>
+      <div class="panel">
+        <h3>What's new in this phase</h3>
+        <ul class="list">
+          <li><strong>NEW:</strong> <code>controllers/auth_controller.py</code> — signup &amp; login logic, password hashing</li>
+          <li><strong>NEW:</strong> <code>routes/auth_routes.py</code> — /auth/signup, /auth/login, /auth/logout endpoints</li>
+          <li><strong>NEW:</strong> <code>models/user_model.py</code> — wrapper around the users collection</li>
+          <li><strong>NEW:</strong> <code>middleware/role_guard.py</code> — admin_required decorator</li>
+          <li><strong>UPDATED:</strong> <code>controllers/stats_controller.py</code> — added <code>get_totals()</code> and <code>get_current_month_stats()</code></li>
+          <li><strong>UPDATED:</strong> <code>routes/stats_routes.py</code> — added the two dashboard endpoints</li>
+          <li><strong>UPDATED:</strong> <code>main.py</code> — registers the new auth blueprint with prefix <code>/auth</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 23: MODULE OVERVIEW -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Modules</p><h2>Component Overview</h2></div>
+      <div class="slide-no">23 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>📦 Auth Layer</h3>
+        <ul class="list">
+          <li><strong>auth_controller.py</strong> — Methods: <code>signup(data)</code>, <code>login(data)</code>. Handles bcrypt hashing and JWT generation. Auto-assigns admin role to "admin" username.</li>
+          <li><strong>auth_routes.py</strong> — Three Flask endpoints: signup, login, logout. The logout route decodes the JWT, extracts username, and inserts the token into the blacklist.</li>
+          <li><strong>user_model.py</strong> — Lightweight wrapper around the <code>users</code> collection: <code>create()</code>, <code>find_by_username()</code>.</li>
+          <li><strong>role_guard.py</strong> — <code>@admin_required</code> decorator for protecting routes.</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>📊 Updated Stats</h3>
+        <ul class="list">
+          <li><strong>stats_controller.py</strong> — Two new methods:
+            <ul class="list" style="margin-top:6px;">
+              <li><code>get_totals()</code> — counts publications, sums views &amp; downloads</li>
+              <li><code>get_current_month_stats()</code> — filters monthly_stats by today's year/month</li>
+            </ul>
+          </li>
+          <li><strong>stats_routes.py</strong> — Two new GET endpoints:
+            <ul class="list" style="margin-top:6px;">
+              <li><code>/stats/dashboard/totals</code></li>
+              <li><code>/stats/dashboard/current_month</code></li>
+            </ul>
+          </li>
+          <li>The existing <code>/stats/&lt;publication_id&gt;</code> endpoint is kept for per-publication detail views.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 24: HOW TO RUN -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">How to Run</p><h2>Setup &amp; Launch</h2></div>
+      <div class="slide-no">24 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>1. Environment</h3>
+        <div class="code-block" style="font-size:12px;">python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Edit .env:
+#   MONGO_URI=mongodb://localhost:27017
+#   DB_NAME=solr_statistics_dbS
+#   SECRET_KEY=&lt;long_random_string&gt;
+#   ABSTRACT_API_KEY=&lt;your_key&gt;
+#   REPOSITORY_API_BASE=
+#     https://repository.unescap.org/...</div>
+      </div>
+      <div class="panel">
+        <h3>2. Run the pipeline + server</h3>
+        <div class="code-block" style="font-size:12px;"># First-time setup
+python bot_mapping.py
+python Filtering.py
+python publication_ingest.py
+
+# Run the Flask server
+python main.py
+# → http://127.0.0.1:5000
+
+# Now test endpoints with Postman or curl:
+curl http://127.0.0.1:5000/health
+curl http://127.0.0.1:5000/stats/dashboard/totals
+curl -X POST http://127.0.0.1:5000/auth/signup \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin",
+       "email":"a@b.c"}'</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 25: REQUIREMENTS -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Stack</p><h2>Dependencies</h2></div>
+      <div class="slide-no">25 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>requirements.txt</h3>
+        <div class="code-block" style="font-size:14px;">flask
+pymongo
+requests
+cloudscraper
+tqdm
+python-dotenv
+selenium
+bcrypt          ← NEW
+PyJWT           ← NEW</div>
+      </div>
+      <div class="panel">
+        <h3>Why each new dependency</h3>
+        <ul class="list">
+          <li><strong>bcrypt</strong> — battle-tested password hashing library. Generates per-user salts and uses adaptive cost factors to stay slow as hardware improves.</li>
+          <li><strong>PyJWT</strong> — official Python implementation of RFC 7519 (JSON Web Tokens). Handles encoding, signing, decoding, and signature verification.</li>
+          <li>Both libraries are widely audited and used in production by major companies — no rolling our own crypto.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 26: SECURITY NOTES -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Security</p><h2>Best Practices Applied</h2></div>
+      <div class="slide-no">26 / 32</div>
+    </header>
+    <div class="content three">
+      <div class="panel accent-green">
+        <h3>Passwords</h3>
+        <p>Never stored in plaintext. bcrypt with per-user salt and cost factor 12 — slow enough to resist brute-force, fast enough for real-time login.</p>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Secrets</h3>
+        <p>The <code>SECRET_KEY</code> for JWT signing lives in <code>.env</code> and is read with <code>os.getenv()</code>. Never committed to git (covered by <code>.gitignore</code>).</p>
+      </div>
+      <div class="panel accent-orange">
+        <h3>Tokens</h3>
+        <p>Short-lived (1 hour expiry). Blacklist on logout invalidates them before expiry. Sent over HTTPS in production. Bearer scheme.</p>
+      </div>
+    </div>
+    <div class="panel accent-red" style="margin-top:14px;">
+      <h3>Production hardening (future work)</h3>
+      <ul class="list">
+        <li>Force HTTPS-only cookies if we move from Bearer header to cookies</li>
+        <li>Rate-limit signup and login endpoints to prevent brute-force attacks</li>
+        <li>Email verification before allowing first login</li>
+        <li>Refresh tokens — long-lived refresh tokens stored server-side, short-lived access tokens issued on demand</li>
+        <li>2FA for admin accounts</li>
+        <li>Audit logging of every login/logout/admin action</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SLIDE 27: PROTECTING DASHBOARD -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Next iteration</p><h2>Protecting the Dashboard</h2></div>
+      <div class="slide-no">27 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Currently public</h3>
+        <p>The dashboard endpoints (<code>/stats/dashboard/totals</code> and <code>/stats/dashboard/current_month</code>) are <strong>currently open</strong> — anyone can hit them. This is intentional for the demo and testing phase.</p>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Easy upgrade path</h3>
+        <p>Adding authentication is one line per endpoint:</p>
+        <div class="code-block" style="font-size:13px;">@stats_bp.route("/dashboard/totals")
+@token_required          # ← add this
+def dashboard_totals():
+    ...</div>
+        <p style="margin-top:10px;">A <code>@token_required</code> decorator (sibling of <code>@admin_required</code>) would check for any valid logged-in user without role restriction.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 28: FUTURE WORK -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Roadmap</p><h2>Next Steps</h2></div>
+      <div class="slide-no">28 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-moss">
+        <h3>Short term</h3>
+        <ul class="list">
+          <li><strong>Token verification middleware</strong> — actually check the blacklist on every protected request</li>
+          <li><strong>TTL index</strong> on token_blacklist.time so old entries auto-purge after 1 hour</li>
+          <li><strong>Admin write endpoints</strong> — POST/PUT/DELETE for publication metadata, gated by <code>@admin_required</code></li>
+          <li><strong>User profile endpoint</strong> — GET /auth/me returning the current user's info from their token</li>
+          <li><strong>Password reset flow</strong> — email-based reset link</li>
+        </ul>
+      </div>
+      <div class="panel accent-orange">
+        <h3>Long term</h3>
+        <ul class="list">
+          <li><strong>Front-end dashboard</strong> consuming these endpoints — React, Vue, or vanilla JS</li>
+          <li><strong>Refresh tokens</strong> for longer sessions without compromising security</li>
+          <li><strong>OAuth2/SSO</strong> integration with UN identity providers</li>
+          <li><strong>Per-division access control</strong> — division managers can only see their own publications' stats</li>
+          <li><strong>Audit log endpoint</strong> for admins — see who did what, when</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 29: KEY TAKEAWAYS -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Summary</p><h2>What Was Delivered</h2></div>
+      <div class="slide-no">29 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Authentication</h3>
+        <ul class="list">
+          <li>✓ Three new endpoints: signup, login, logout</li>
+          <li>✓ Two roles: admin (auto-assigned) and regular user</li>
+          <li>✓ bcrypt password hashing</li>
+          <li>✓ JWT tokens (HS256, 1 hour expiry)</li>
+          <li>✓ Token blacklist collection for secure logout</li>
+          <li>✓ <code>@admin_required</code> middleware ready for protecting future routes</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Dashboard</h3>
+        <ul class="list">
+          <li>✓ <code>/stats/dashboard/totals</code> — total publications, views, downloads</li>
+          <li>✓ <code>/stats/dashboard/current_month</code> — auto-rolling current month stats</li>
+          <li>✓ Both reuse pre-aggregated collections from Progress 4 — fast queries</li>
+          <li>✓ Backend ready for any front-end framework</li>
+          <li>✓ Two new MongoDB collections (users, token_blacklist) — total now at 9</li>
+          <li>✓ All endpoints tested via Postman</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 30: REFERENCES -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">References</p><h2>Standards &amp; Tools</h2></div>
+      <div class="slide-no">30 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel">
+        <h3>Standards &amp; specifications</h3>
+        <ul class="list">
+          <li><strong>RFC 7519</strong> — JSON Web Token (JWT) specification</li>
+          <li><strong>RFC 7515</strong> — JSON Web Signature (JWS)</li>
+          <li><strong>RFC 6749</strong> — OAuth 2.0 Authorization Framework (for the future SSO work)</li>
+          <li><strong>OWASP</strong> — Authentication Cheat Sheet, password storage guidelines</li>
+          <li><strong>NIST 800-63B</strong> — Digital Identity Guidelines for password requirements</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Tools &amp; libraries</h3>
+        <ul class="list">
+          <li><strong>Flask</strong> — Python micro-framework for the API server</li>
+          <li><strong>PyJWT</strong> — Python JWT encode/decode library</li>
+          <li><strong>bcrypt</strong> — password hashing library</li>
+          <li><strong>pymongo</strong> — MongoDB driver</li>
+          <li><strong>Postman</strong> — API testing tool used to verify all endpoints</li>
+          <li><strong>jwt.io</strong> — online JWT decoder/debugger (verify your tokens)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 31: ACKNOWLEDGMENTS -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Acknowledgments</p><h2>Thank You</h2></div>
+      <div class="slide-no">31 / 32</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>UNESCAP Team</h3>
+        <p>Thank you to the <strong>UNESCAP team</strong> for the continued guidance through every phase of this project — from single-IP bot detection through the full MVC web application with authentication.</p>
+      </div>
+      <div class="panel">
+        <h3>Saint Cloud State University</h3>
+        <p>Thank you to the Computer Science Department for the academic environment that made this internship project possible.</p>
+        <p style="margin-top:10px;font-weight:700;color:var(--accent);">Naomie Dalhia Johanne Bambara · Spring 2026</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 32: CLOSE -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">End of Presentation</p><h2>Questions?</h2></div>
+      <div class="slide-no">32 / 32</div>
+    </header>
+    <div class="content split-wide">
+      <div class="panel accent-green">
+        <h3>Project status</h3>
+        <p>The web application now has a complete <strong>authentication layer</strong> (signup, login, logout with JWT + blacklist) and three <strong>dashboard endpoints</strong> ready to power any front-end. Combined with the previous progress reports, the system is end-to-end: bot-filtered SOLR statistics, enriched with publication metadata, aggregated into daily/monthly tables, and now <strong>access-controlled</strong>.</p>
+        <p style="margin-top:10px;">Total: <strong>9 MongoDB collections</strong>, <strong>3 user-facing endpoint groups</strong> (auth, stats, publications), <strong>2 user roles</strong>, all under MVC.</p>
+      </div>
+      <div class="grid three">
+        <div class="panel"><span class="big-number">2</span><span class="label">user roles</span></div>
+        <div class="panel"><span class="big-number">6</span><span class="label">total endpoints (3 auth + 3 dash)</span></div>
+        <div class="panel"><span class="big-number">9</span><span class="label">collections</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="controls">
+  <button class="nav-btn" id="prev">&lt;</button>
+  <div><div class="progress"><span id="progressBar"></span></div><div class="dots" id="dots"></div></div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="counter" id="counter">1 / 32</span>
+    <button class="nav-btn" id="next">&gt;</button>
+  </div>
+</nav>
+</div>
+
+<script>
+const MOCK = {
+  "users": [
+    {
+      "username": "admin",
+      "password_hint": "admin",
+      "role": "admin",
+      "email": "admin@unescap.org",
+      "full_name": "Admin User"
+    },
+    {
+      "username": "naomie",
+      "password_hint": "demo1234",
+      "role": "user",
+      "email": "naomie@stcloudstate.edu",
+      "full_name": "Naomie Bambara"
+    },
+    {
+      "username": "kiran",
+      "password_hint": "demo1234",
+      "role": "user",
+      "email": "kiran@unescap.org",
+      "full_name": "Kiran"
+    }
+  ],
+  "totals": {
+    "total_publications": 465,
+    "total_views": 2147,
+    "total_downloads": 1853
+  },
+  "current_month_with_data": {
+    "views": 47,
+    "downloads": 89
+  },
+  "current_month_no_data": {
+    "views": 0,
+    "downloads": 0
+  },
+  "publication_stats_sample": [
+    {
+      "publication_id": "5080228a-2270-4f64-b548-8ab2989c7937",
+      "title": "Asia-Pacific Sustainable Development Report 2025",
+      "views": 287,
+      "downloads": 124
+    },
+    {
+      "publication_id": "57d0c09f-d91c-403c-a486-059220e8a677",
+      "title": "Trade Facilitation Benchmark",
+      "views": 198,
+      "downloads": 87
+    },
+    {
+      "publication_id": "183abd46-91f4-4580-8fe8-ff730e851573",
+      "title": "Climate Action Roadmap for Pacific SIDS",
+      "views": 154,
+      "downloads": 76
+    },
+    {
+      "publication_id": "aa30069f-c1af-4639-b6ae-00cea161c776",
+      "title": "Energy Transition Pathways: 2024 Update",
+      "views": 142,
+      "downloads": 63
+    }
+  ]
+};
+
+// ─── SLIDE NAVIGATION ─────────────────────────────────
+const slides = [...document.querySelectorAll(".slide")];
+const total = slides.length;
+let current = 0;
+function go(n){
+  slides[current].classList.remove("active");
+  current = Math.max(0, Math.min(total-1, n));
+  slides[current].classList.add("active");
+  document.getElementById("counter").textContent = `${current+1} / ${total}`;
+  document.getElementById("progressBar").style.width = `${((current+1)/total)*100}%`;
+  const dots = document.getElementById("dots");
+  dots.innerHTML = "";
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement("button");
+    d.className = "dot-nav" + (i === current ? " active" : "");
+    d.addEventListener("click", () => go(i));
+    dots.appendChild(d);
+  }
+  if (current === 20 && !document.getElementById("sampleStatsTable").dataset.rendered) renderSampleStats();
+}
+document.getElementById("prev").addEventListener("click", () => go(current-1));
+document.getElementById("next").addEventListener("click", () => go(current+1));
+document.addEventListener("keydown", e => {
+  const tag = document.activeElement?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(current+1); }
+  if (e.key === "ArrowLeft") go(current-1);
+});
+
+// ─── JSON SYNTAX HIGHLIGHTING ──────────────────────────
+function escapeHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function highlightJSON(obj){
+  const s = escapeHtml(JSON.stringify(obj, null, 2));
+  return s
+    .replace(/("(?:\\.|[^"\\])*")(\s*:)/g, '<span class="json-key">$1</span>$2')
+    .replace(/:\s*("(?:\\.|[^"\\])*")/g, ': <span class="json-string">$1</span>')
+    .replace(/:\s*(-?\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
+    .replace(/:\s*(true|false)/g, ': <span class="json-bool">$1</span>');
+}
+
+// ─── AUTH SIMULATOR (Slide 16) ───────────────────────
+let authStep = "signup";
+let authState = {
+  signedUp: [],     // usernames signed up so far
+  loggedIn: null,   // current user object
+  token: null,      // current JWT
+  blacklisted: [],  // tokens that have been logged out
+};
+
+function fakeJWT(username, role){
+  // Build a fake but realistic-looking JWT (base64url, dot-separated)
+  const header = btoa(JSON.stringify({alg: "HS256", typ: "JWT"})).replace(/=+$/,"");
+  const now = Math.floor(Date.now()/1000);
+  const payload = btoa(JSON.stringify({
+    username, role, iat: now, exp: now + 3600
+  })).replace(/=+$/,"");
+  // random-ish signature (32 chars)
+  const sig = "x9F8d5KqRtVzJpW3eYbN2cOmAhCfGdLk".split("").sort(() => 0.5 - Math.random()).join("");
+  return `${header}.${payload}.${sig}`;
+}
+
+function decodeJWTPayload(token){
+  try {
+    const parts = token.split(".");
+    return JSON.parse(atob(parts[1]));
+  } catch(e) {
+    return null;
+  }
+}
+
+function renderAuthForm(){
+  const form = document.getElementById("authForm");
+  if (authStep === "signup") {
+    form.innerHTML = `
+      <label>POST /auth/signup</label>
+      <label>username</label>
+      <select class="auth-select" id="signupUser">
+        ${MOCK.users.map(u => `<option value="${u.username}">${u.username}</option>`).join("")}
+      </select>
+      <label>password</label>
+      <input type="text" class="auth-input" id="signupPass" placeholder="(see hint below)" value="demo1234"/>
+      <label>email</label>
+      <input type="text" class="auth-input" id="signupEmail" value="user@unescap.org"/>
+      <button class="auth-submit" onclick="doSignup()">▸ SUBMIT SIGNUP</button>
+    `;
+  } else if (authStep === "login") {
+    form.innerHTML = `
+      <label>POST /auth/login</label>
+      <label>username</label>
+      <select class="auth-select" id="loginUser">
+        ${MOCK.users.map(u => `<option value="${u.username}">${u.username}</option>`).join("")}
+      </select>
+      <label>password</label>
+      <input type="text" class="auth-input" id="loginPass" placeholder="match user's hint"/>
+      <div style="color:var(--soft);font-size:10px;font-family:'JetBrains Mono',monospace;">
+        // hints: admin/admin · others/demo1234
+      </div>
+      <button class="auth-submit" onclick="doLogin()">▸ SUBMIT LOGIN</button>
+    `;
+  } else if (authStep === "logout") {
+    form.innerHTML = `
+      <label>POST /auth/logout</label>
+      <label>Authorization header</label>
+      <input type="text" class="auth-input" id="logoutToken" value="${authState.token ? 'Bearer ' + authState.token.slice(0,30) + '...' : '(no token — login first)'}" disabled/>
+      <button class="auth-submit" onclick="doLogout()" ${!authState.token ? 'disabled' : ''}>▸ SUBMIT LOGOUT</button>
+    `;
+  }
+}
+
+function setAuthStep(step){
+  authStep = step;
+  document.querySelectorAll(".auth-step-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.step === step);
+  });
+  renderAuthForm();
+}
+
+function setStatusBadge(badge, klass, text){
+  badge.className = klass;
+  badge.textContent = text;
+}
+
+function showOutput(html, statusClass, statusText){
+  setStatusBadge(document.getElementById("authStatusBadge"), statusClass, statusText);
+  document.getElementById("authOutput").innerHTML = html;
+}
+
+function doSignup(){
+  const username = document.getElementById("signupUser").value;
+  const password = document.getElementById("signupPass").value;
+  const email = document.getElementById("signupEmail").value;
+
+  if (authState.signedUp.includes(username)) {
+    showOutput(highlightJSON({error: "Username already exists"}), "status-400", "● 400 BAD REQUEST");
+    return;
+  }
+  authState.signedUp.push(username);
+  document.querySelector('[data-step="signup"]').classList.add("done");
+  showOutput(`<div style="color:var(--soft);margin-bottom:8px;">// Request</div>POST /auth/signup
+${highlightJSON({username, password, email})}
+
+<div style="color:var(--soft);margin:10px 0 4px;">// Response</div>${highlightJSON({message: "User created successfully", role: username === "admin" ? "admin" : "user"})}`,
+    "status-201", "● 201 CREATED");
+
+  // auto-advance to login
+  setTimeout(() => setAuthStep("login"), 800);
+}
+
+function doLogin(){
+  const username = document.getElementById("loginUser").value;
+  const password = document.getElementById("loginPass").value;
+  const user = MOCK.users.find(u => u.username === username);
+
+  if (!user) {
+    showOutput(highlightJSON({error: "Invalid username"}), "status-401", "● 401 UNAUTHORIZED");
+    return;
+  }
+  if (password !== user.password_hint) {
+    showOutput(highlightJSON({error: "Invalid password"}) +
+      `\n<div style="color:var(--soft);margin-top:8px;">hint: try "${user.password_hint}"</div>`,
+      "status-401", "● 401 UNAUTHORIZED");
+    return;
+  }
+  // Generate fake JWT
+  const token = fakeJWT(user.username, user.role);
+  authState.loggedIn = user;
+  authState.token = token;
+  document.querySelector('[data-step="login"]').classList.add("done");
+
+  const decoded = decodeJWTPayload(token);
+  showOutput(`<div style="color:var(--soft);margin-bottom:8px;">// Request</div>POST /auth/login
+${highlightJSON({username, password})}
+
+<div style="color:var(--soft);margin:10px 0 4px;">// Response</div>${highlightJSON({
+  message: "Login successful",
+  role: user.role,
+  token: token
+})}
+
+<div style="color:var(--soft);margin:10px 0 4px;">// Decoded JWT payload</div>${highlightJSON(decoded)}`,
+    "status-200", "● 200 OK · LOGGED IN");
+
+  setTimeout(() => setAuthStep("logout"), 800);
+}
+
+function doLogout(){
+  if (!authState.token) {
+    showOutput(highlightJSON({error: "Token missing"}), "status-401", "● 401 UNAUTHORIZED");
+    return;
+  }
+  authState.blacklisted.push(authState.token);
+  const usedToken = authState.token;
+  const user = authState.loggedIn;
+  document.querySelector('[data-step="logout"]').classList.add("done");
+
+  showOutput(`<div style="color:var(--soft);margin-bottom:8px;">// Request</div>POST /auth/logout
+Authorization: Bearer ${usedToken.slice(0,40)}...
+
+<div style="color:var(--soft);margin:10px 0 4px;">// Response</div>${highlightJSON({message: "Successfully logged out"})}
+
+<div style="color:var(--soft);margin:10px 0 4px;">// MongoDB token_blacklist insert</div>${highlightJSON({
+  token: usedToken.slice(0,40) + "...",
+  user: user.username,
+  time: new Date().toISOString()
+})}
+
+<div style="color:var(--neon-green);margin-top:10px;">✓ This token is now invalid for future requests.</div>`,
+    "status-200", "● 200 OK · LOGGED OUT");
+
+  authState.token = null;
+  authState.loggedIn = null;
+}
+
+// Wire up step tabs
+document.querySelectorAll(".auth-step-btn").forEach(btn => {
+  btn.addEventListener("click", () => setAuthStep(btn.dataset.step));
+});
+
+renderAuthForm();
+
+// ─── DASHBOARD API TESTER (Slide 17) ─────────────────
+let activeDashEndpoint = "totals";
+const dashModeEl = document.getElementById("dashMode");
+
+document.querySelectorAll(".dash-endpoint").forEach(el => {
+  el.addEventListener("click", () => {
+    document.querySelectorAll(".dash-endpoint").forEach(e => e.classList.remove("active"));
+    el.classList.add("active");
+    activeDashEndpoint = el.dataset.endpoint;
+    dashModeEl.style.display = (activeDashEndpoint === "current_month") ? "flex" : "none";
+    document.getElementById("dashResponse").textContent = "// click EXECUTE to run a request";
+  });
+});
+
+document.getElementById("dashExecute").addEventListener("click", () => {
+  let result, statusClass, statusText;
+  const headerEl = document.getElementById("dashStatusBadge");
+
+  if (activeDashEndpoint === "totals") {
+    result = MOCK.totals;
+    statusClass = "status-200"; statusText = "● 200 OK";
+  } else if (activeDashEndpoint === "current_month") {
+    const useData = document.getElementById("modeWithData").checked;
+    result = useData ? MOCK.current_month_with_data : MOCK.current_month_no_data;
+    statusClass = "status-200"; statusText = "● 200 OK";
+  } else if (activeDashEndpoint === "pub_stats") {
+    // Use the first sample publication
+    const pub = MOCK.publication_stats_sample[0];
+    result = {
+      monthly: [
+        {publication_id: pub.publication_id, year: 2025, month: 5, views: pub.views, downloads: pub.downloads}
+      ],
+      total: {publication_id: pub.publication_id, views: pub.views, downloads: pub.downloads}
+    };
+    statusClass = "status-200"; statusText = "● 200 OK";
+  }
+
+  setStatusBadge(headerEl, statusClass, statusText);
+  document.getElementById("dashResponse").innerHTML = highlightJSON(result);
+});
+
+// Initialize dash demo
+document.querySelector('[data-endpoint="totals"]').classList.add("active");
+
+// ─── SAMPLE STATS TABLE (Slide 21) ───────────────────
+function renderSampleStats(){
+  const tbody = document.getElementById("sampleStatsTable");
+  if (!tbody) return;
+  tbody.dataset.rendered = "1";
+  tbody.innerHTML = MOCK.publication_stats_sample.map(p => `
+    <tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">${p.publication_id.slice(0,18)}...</td>
+      <td><strong>${p.title}</strong></td>
+      <td style="text-align:right;font-family:'JetBrains Mono',monospace;color:var(--gold);">${p.views.toLocaleString()}</td>
+      <td style="text-align:right;font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:700;">${p.downloads.toLocaleString()}</td>
+    </tr>
+  `).join("");
+}
+
+// ─── INIT ────────────────────────────────────────────
+go(0);
+</script>
+</body>
+</html>
